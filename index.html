@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Apex Descent — Downhill Longboard Racing</title>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Subtle speed / motion blur radial overlay -->
+    <div id="speed-overlay" aria-hidden="true"></div>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hidden">
+      <!-- Top Left: Timer & Rival Gap -->
+      <div class="hud-panel hud-top-left">
+        <div class="hud-metric">
+          <span class="hud-label">TIME</span>
+          <span id="hud-timer" class="hud-value">00:00.0</span>
+        </div>
+        <div class="hud-divider"></div>
+        <div class="hud-metric">
+          <span class="hud-label">VS KAI</span>
+          <span id="hud-gap" class="hud-value gap-even">0m</span>
+        </div>
+        <div class="hud-progress-wrap">
+          <div id="hud-progress-bar" class="hud-progress-bar"></div>
+        </div>
+        <span id="hud-road-name" class="hud-sublabel">Hakone Pass</span>
+      </div>
+
+      <!-- Top Right: Pause & Mini Track Map -->
+      <div class="hud-top-right">
+        <div class="hud-top-buttons">
+          <button id="btn-mute" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+          <button id="btn-pause" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause">⏸</button>
+        </div>
+        <div class="minimap-card">
+          <canvas id="minimap-canvas" width="136" height="136"></canvas>
+          <div class="minimap-legend">
+            <span><i class="dot dot-you"></i>You</span>
+            <span><i class="dot dot-kai"></i>Kai</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Pop-ups -->
+      <div id="popup-container" aria-live="polite"></div>
+
+      <!-- Bottom Left: Large Speedometer -->
+      <div class="hud-panel hud-bottom-left">
+        <div class="speed-display">
+          <span id="hud-speed">50</span>
+          <span class="speed-unit">KM/H</span>
+        </div>
+        <div class="speed-bar-track">
+          <div id="hud-speed-bar" class="speed-bar-fill"></div>
+        </div>
+        <div id="hud-state-badge" class="state-badge">CARVING</div>
+      </div>
+
+      <!-- Bottom Right: Score & Multiplier -->
+      <div class="hud-panel hud-bottom-right">
+        <div class="score-row">
+          <div class="hud-metric align-right">
+            <span class="hud-label">SCORE</span>
+            <span id="hud-score" class="hud-value">0</span>
+          </div>
+          <div id="hud-multiplier" class="multiplier-pill">x1</div>
+        </div>
+        <div class="combo-track">
+          <div id="hud-combo-bar" class="combo-bar-fill"></div>
+        </div>
+        <div class="hud-sublabel align-right">
+          <span id="hud-tricks-count">0</span> tricks
+        </div>
+      </div>
+
+      <!-- Mobile Touch Controls -->
+      <div id="touch-controls" class="touch-controls">
+        <div class="touch-cluster">
+          <button id="touch-left" class="touch-btn" aria-label="Steer Left">◀</button>
+          <button id="touch-right" class="touch-btn" aria-label="Steer Right">▶</button>
+        </div>
+        <div class="touch-cluster">
+          <button id="touch-up" class="touch-btn touch-tuck" aria-label="Tuck / Speed Up">▲</button>
+          <button id="touch-slide" class="touch-btn touch-slide" aria-label="Slide">SLIDE</button>
+          <button id="touch-jump" class="touch-btn touch-jump" aria-label="Jump">JUMP</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title / Road Select Overlay -->
+    <div id="menu-screen" class="overlay-screen">
+      <div class="menu-card">
+        <div class="title-eyebrow">DOWNHILL LONGBOARD RACING</div>
+        <h1 class="game-title">APEX DESCENT</h1>
+        <p class="menu-desc">
+          Carve wet mountain switchbacks, draft past Kai, hit powerslides and clear the torii gate.
+        </p>
+
+        <div class="section-label">CHOOSE A ROAD</div>
+        <div id="road-cards" class="road-grid">
+          <button class="road-card selected" data-track="0">
+            <span class="road-name">Hakone Pass</span>
+            <span class="road-meta">Balanced • Morning Sun • ~80s</span>
+          </button>
+          <button class="road-card" data-track="1">
+            <span class="road-name">Mist Ridge</span>
+            <span class="road-meta">Wet Curves • Golden Hour • ~82s</span>
+          </button>
+          <button class="road-card" data-track="2">
+            <span class="road-name">Cedar Gorge</span>
+            <span class="road-meta">Hairpins • Clear Noon • ~78s</span>
+          </button>
+        </div>
+
+        <div class="menu-options-row">
+          <div class="graphics-picker">
+            <span class="section-label inline">GRAPHICS</span>
+            <div class="segmented" id="graphics-segmented">
+              <button class="seg-btn" data-quality="low">Low</button>
+              <button class="seg-btn active" data-quality="medium">Medium</button>
+              <button class="seg-btn" data-quality="high">High</button>
+            </div>
+          </div>
+          <div class="controls-hint">
+            <kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Steer &nbsp;·&nbsp;
+            <kbd>W</kbd>/<kbd>↑</kbd> Tuck &nbsp;·&nbsp;
+            <kbd>Space</kbd> Slide &nbsp;·&nbsp;
+            <kbd>J</kbd> Jump
+          </div>
+        </div>
+
+        <button id="btn-start" class="primary-btn">DROP IN</button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-screen" class="overlay-screen hidden">
+      <div class="modal-card">
+        <h2>PAUSED</h2>
+        <div class="graphics-picker centered">
+          <span class="section-label inline">GRAPHICS</span>
+          <div class="segmented" id="pause-graphics-segmented">
+            <button class="seg-btn" data-quality="low">Low</button>
+            <button class="seg-btn active" data-quality="medium">Medium</button>
+            <button class="seg-btn" data-quality="high">High</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-resume" class="primary-btn">RESUME</button>
+          <button id="btn-restart-pause" class="secondary-btn">RIDE AGAIN</button>
+          <button id="btn-menu-pause" class="secondary-btn">CHOOSE A ROAD</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result Overlay -->
+    <div id="result-screen" class="overlay-screen hidden">
+      <div class="modal-card result-card">
+        <div id="result-badge" class="result-badge">1ST PLACE</div>
+        <h2 id="result-title">FINISH!</h2>
+        <p id="result-subtitle" class="result-subtitle">Crossed the Torii Gate ahead of Kai</p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">TIME</span>
+            <span id="res-time" class="stat-value">01:19.4</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">POINTS</span>
+            <span id="res-score" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">TRICKS</span>
+            <span id="res-tricks" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">GAP TO KAI</span>
+            <span id="res-gap" class="stat-value">+0m</span>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-ride-again" class="primary-btn">RIDE AGAIN</button>
+          <button id="btn-choose-road" class="secondary-btn">CHOOSE A ROAD</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Countdown Overlay -->
+    <div id="countdown-overlay" class="countdown-overlay hidden">3</div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
